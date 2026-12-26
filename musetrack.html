@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reethika's Music</title>
+<style>
+  :root{
+    --bg:#16151A;
+    --bg-elev:#1E1D24;
+    --text:#F2EFEA;
+    --text-dim:#8A8792;
+    --accent:#D9A441;
+    --accent-dim:#6b5327;
+    --line:#2B2A33;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* Header */
+  header{
+    padding:28px 32px 20px;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+  }
+  header p{
+    color:var(--text-dim);
+    font-size:13px;
+    margin-top:4px;
+  }
+
+  /* Main layout */
+  main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    max-width:720px;
+    width:100%;
+    margin:0 auto;
+    padding:0 32px;
+  }
+
+  /* Upload zone */
+  .upload-zone{
+    margin:24px 0;
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:22px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .upload-zone:hover, .upload-zone.drag{
+    border-color:var(--accent);
+    background:rgba(217,164,65,0.05);
+  }
+  .upload-zone input{display:none;}
+  .upload-zone .label{
+    font-size:14px;
+    color:var(--text-dim);
+  }
+  .upload-zone .label b{
+    color:var(--accent);
+    font-weight:600;
+  }
+
+  /* Now playing hero */
+  .now-playing{
+    padding:20px 0 24px;
+    border-bottom:1px solid var(--line);
+  }
+  .np-eyebrow{
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:6px;
+  }
+  .np-title{
+    font-size:28px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    line-height:1.15;
+    min-height:34px;
+  }
+  .np-empty{
+    color:var(--text-dim);
+    font-weight:400;
+    font-size:18px;
+  }
+
+  /* waveform */
+  .waveform{
+    display:flex;
+    align-items:flex-end;
+    gap:3px;
+    height:36px;
+    margin-top:16px;
+  }
+  .waveform span{
+    width:3px;
+    background:var(--accent-dim);
+    border-radius:2px;
+    height:20%;
+    transition:background .2s ease;
+  }
+  .waveform.playing span{
+    background:var(--accent);
+    animation:wave 1.1s ease-in-out infinite;
+  }
+  .waveform span:nth-child(odd){animation-delay:.15s;}
+  .waveform span:nth-child(3n){animation-delay:.3s;}
+  .waveform span:nth-child(4n){animation-delay:.45s;}
+  @keyframes wave{
+    0%, 100% { height:20%; }
+    50% { height:90%; }
+  }
+
+  /* Track list */
+  .track-list{
+    flex:1;
+    padding:20px 0 140px;
+    overflow-y:auto;
+  }
+  .track-list h2{
+    font-size:12px;
+    text-transform:none;
+    color:var(--text-dim);
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  .track{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:11px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:background .12s ease;
+  }
+  .track:hover{background:var(--bg-elev);}
+  .track.active{background:var(--bg-elev);}
+  .track.active .track-name{color:var(--accent);}
+  .track-index{
+    width:20px;
+    font-size:13px;
+    color:var(--text-dim);
+    text-align:center;
+    flex-shrink:0;
+  }
+  .track.active .track-index{color:var(--accent);}
+  .track-info{flex:1; min-width:0;}
+  .track-name{
+    font-size:14px;
+    font-weight:500;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .track-dur{
+    font-size:12px;
+    color:var(--text-dim);
+    flex-shrink:0;
+  }
+  .track-remove{
+    width:22px; height:22px;
+    border:none;
+    background:none;
+    color:var(--text-dim);
+    font-size:16px;
+    cursor:pointer;
+    border-radius:5px;
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .track-remove:hover{color:var(--text); background:var(--line);}
+
+  .empty-state{
+    color:var(--text-dim);
+    font-size:14px;
+    padding:30px 10px;
+    text-align:center;
+  }
+
+  /* Player bar */
+  .player-bar{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    background:var(--bg-elev);
+    border-top:1px solid var(--line);
+    padding:14px 32px 18px;
+  }
+  .player-inner{
+    max-width:720px;
+    margin:0 auto;
+  }
+  .progress-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .time{
+    font-size:11px;
+    color:var(--text-dim);
+    width:36px;
+    flex-shrink:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .time.right{text-align:right;}
+  input[type="range"]{
+    -webkit-appearance:none;
+    appearance:none;
+    flex:1;
+    height:4px;
+    border-radius:2px;
+    background:var(--line);
+    outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:12px; height:12px;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:pointer;
+    box-shadow:0 0 0 0 rgba(217,164,65,0);
+    transition:box-shadow .12s ease;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb{
+    box-shadow:0 0 0 6px rgba(217,164,65,0.15);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:12px; height:12px;
+    border:none;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:pointer;
+  }
+
+  .controls-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .transport{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .ctrl-btn{
+    background:none;
+    border:none;
+    color:var(--text);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:8px;
+    border-radius:50%;
+    transition:background .12s ease;
+  }
+  .ctrl-btn:hover{background:var(--line);}
+  .ctrl-btn:disabled{opacity:0.3; cursor:default;}
+  .ctrl-btn:disabled:hover{background:none;}
+  .ctrl-btn svg{display:block;}
+  .play-btn{
+    width:44px; height:44px;
+    background:var(--accent);
+    border-radius:50%;
+  }
+  .play-btn:hover{background:#e5b25a;}
+  .play-btn svg{fill:var(--bg);}
+
+  .volume-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:120px;
+  }
+  .volume-row svg{flex-shrink:0; fill:var(--text-dim);}
+  .volume-row input[type="range"]{height:3px;}
+
+  /* Focus visibility */
+  button:focus-visible, input:focus-visible, .track:focus-visible, .upload-zone:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  /* Scrollbar */
+  .track-list::-webkit-scrollbar{width:6px;}
+  .track-list::-webkit-scrollbar-thumb{background:var(--line); border-radius:3px;}
+
+  @media (max-width:480px){
+    header, main{padding-left:18px; padding-right:18px;}
+    .player-bar{padding-left:18px; padding-right:18px;}
+    .np-title{font-size:22px;}
+    .volume-row{width:80px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .waveform span{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Reethika's Music</h1>
+  <p>Upload audio files and build a playlist. Everything runs locally in your browser.</p>
+</header>
+
+<main>
+  <label class="upload-zone" id="uploadZone" tabindex="0">
+    <input type="file" id="fileInput" accept="audio/*" multiple>
+    <div class="label">4 sample tracks are loaded below — drop your own audio here to add more, or <b>browse</b></div>
+  </label>
+
+  <div class="now-playing">
+    <div class="np-eyebrow" id="npEyebrow">Nothing playing</div>
+    <div class="np-title" id="npTitle"><span class="np-empty">Upload a track to get started</span></div>
+    <div class="waveform" id="waveform">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <div class="track-list">
+    <h2>Playlist</h2>
+    <div id="trackListItems">
+      <div class="empty-state" id="emptyState">No tracks yet. Add some above.</div>
+    </div>
+  </div>
+</main>
+
+<div class="player-bar">
+  <div class="player-inner">
+    <div class="progress-row">
+      <span class="time" id="curTime">0:00</span>
+      <input type="range" id="seekBar" value="0" min="0" max="100" step="0.1">
+      <span class="time right" id="durTime">0:00</span>
+    </div>
+    <div class="controls-row">
+      <div class="transport">
+        <button class="ctrl-btn" id="prevBtn" disabled aria-label="Previous track">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="ctrl-btn play-btn" id="playBtn" disabled aria-label="Play">
+          <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="nextBtn" disabled aria-label="Next track">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6v12l8.5-6z"/></svg>
+        </button>
+      </div>
+      <div class="volume-row">
+        <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 10v4h4l5 5V5L7 10H3z"/></svg>
+        <input type="range" id="volumeBar" value="80" min="0" max="100" step="1">
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio"></audio>
+
+<footer style="text-align:center; padding:14px 20px 130px; font-size:12px; color:var(--text-dim);">
+  Built by Reethika Penubakala
+</footer>
+
+<script>
+(function(){
+  const audio = document.getElementById('audio');
+  const fileInput = document.getElementById('fileInput');
+  const uploadZone = document.getElementById('uploadZone');
+  const trackListItems = document.getElementById('trackListItems');
+  const emptyState = document.getElementById('emptyState');
+  const npTitle = document.getElementById('npTitle');
+  const npEyebrow = document.getElementById('npEyebrow');
+  const waveform = document.getElementById('waveform');
+  const playBtn = document.getElementById('playBtn');
+  const playIcon = document.getElementById('playIcon');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const seekBar = document.getElementById('seekBar');
+  const volumeBar = document.getElementById('volumeBar');
+  const curTime = document.getElementById('curTime');
+  const durTime = document.getElementById('durTime');
+
+  let tracks = [];   // {name, url, duration}
+
+  // ---- Built-in demo tracks (synthesized locally, no external files) ----
+  const DEMO_DEFS = [
+    { name:'Morning Light',   bpm:92,  key:'C',  mood:'warm'   },
+    { name:'Night Drive',     bpm:104, key:'Am', mood:'moody'  },
+    { name:'Paper Skies',     bpm:80,  key:'F',  mood:'soft'   },
+    { name:'Runaway',         bpm:118, key:'Em', mood:'bright' },
+  ];
+  const SCALES = {
+    C:  [261.63,293.66,329.63,349.23,392.00,440.00,493.88,523.25],
+    Am: [220.00,246.94,261.63,293.66,329.63,349.23,392.00,440.00],
+    F:  [174.61,196.00,220.00,233.08,261.63,293.66,329.63,349.23],
+    Em: [164.81,185.00,196.00,220.00,246.94,261.63,293.66,329.63],
+  };
+
+  function synthesizeTrack(def, seconds){
+    const sr = 44100;
+    const ctx = new OfflineAudioContext(2, sr * seconds, sr);
+    const scale = SCALES[def.key];
+    const beat = 60 / def.bpm;
+    const master = ctx.createGain();
+    master.gain.value = 0.28;
+    master.connect(ctx.destination);
+
+    // soft lowpass for warmth
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.value = def.mood === 'bright' ? 5200 : 2600;
+    filt.connect(master);
+
+    // simple seeded pattern so each track is distinct but deterministic
+    let seed = def.bpm * 7 + def.key.length * 13;
+    function rand(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+
+    let t = 0.6;
+    const totalBeats = Math.floor((seconds - 1.2) / beat);
+    for(let i = 0; i < totalBeats; i++){
+      // melody note
+      if(rand() > 0.18){
+        const note = scale[Math.floor(rand() * scale.length)] * (rand() > 0.8 ? 2 : 1);
+        const osc = ctx.createOscillator();
+        osc.type = def.mood === 'moody' ? 'sawtooth' : (def.mood === 'bright' ? 'square' : 'sine');
+        osc.frequency.value = note;
+        const g = ctx.createGain();
+        const dur = beat * (rand() > 0.7 ? 1.8 : 0.9);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.5, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(filt);
+        osc.start(t); osc.stop(t + dur + 0.05);
+      }
+      // bass every other beat
+      if(i % 2 === 0){
+        const bass = scale[0] / 2;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = bass;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.35, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t + beat * 1.6);
+        osc.connect(g); g.connect(filt);
+        osc.start(t); osc.stop(t + beat * 1.6 + 0.05);
+      }
+      // soft hat texture
+      if(def.mood !== 'soft' && rand() > 0.5){
+        const bufSize = sr * 0.04;
+        const buf = ctx.createBuffer(1, bufSize, sr);
+        const data = buf.getChannelData(0);
+        for(let j=0;j<bufSize;j++) data[j] = (Math.random()*2-1) * (1 - j/bufSize);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const hg = ctx.createGain();
+        hg.gain.value = 0.06;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 6000;
+        src.connect(hp); hp.connect(hg); hg.connect(master);
+        src.start(t);
+      }
+      t += beat;
+    }
+
+    // gentle overall fade in/out
+    master.gain.setValueAtTime(0, 0);
+    master.gain.linearRampToValueAtTime(0.28, 1.2);
+    master.gain.setValueAtTime(0.28, seconds - 1.5);
+    master.gain.linearRampToValueAtTime(0, seconds - 0.05);
+
+    return ctx.startRendering();
+  }
+
+  function bufferToWavBlob(buf){
+    const numCh = buf.numberOfChannels, len = buf.length;
+    const sr = buf.sampleRate;
+    const bytesPerSample = 2;
+    const blockAlign = numCh * bytesPerSample;
+    const dataSize = len * blockAlign;
+    const bufferArr = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(bufferArr);
+    function writeStr(off, s){ for(let i=0;i<s.length;i++) view.setUint8(off+i, s.charCodeAt(i)); }
+    writeStr(0,'RIFF'); view.setUint32(4, 36+dataSize, true); writeStr(8,'WAVE');
+    writeStr(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true);
+    view.setUint16(22,numCh,true); view.setUint32(24,sr,true);
+    view.setUint32(28, sr*blockAlign, true); view.setUint16(32, blockAlign, true);
+    view.setUint16(34, 16, true);
+    writeStr(36,'data'); view.setUint32(40, dataSize, true);
+    const chans = []; for(let c=0;c<numCh;c++) chans.push(buf.getChannelData(c));
+    let offset = 44;
+    for(let i=0;i<len;i++){
+      for(let c=0;c<numCh;c++){
+        let s = Math.max(-1, Math.min(1, chans[c][i]));
+        view.setInt16(offset, s < 0 ? s*0x8000 : s*0x7FFF, true);
+        offset += 2;
+      }
+    }
+    return new Blob([bufferArr], {type:'audio/wav'});
+  }
+
+  let demosReady = false;
+  async function loadDemoTracks(){
+    try{
+      // Real licensed track (Pixabay, royalty-free — "Happiness" by Easy_Eva)
+      tracks.push({ name: 'Happiness — Easy_Eva (Pixabay)', url: 'happiness.mp3', duration: null });
+      const probe = new Audio('happiness.mp3');
+      probe.addEventListener('loadedmetadata', () => {
+        tracks[0].duration = probe.duration;
+        renderList();
+      });
+      renderList();
+      if(currentIndex === -1){ loadTrack(0); }
+      updateTransportState();
+
+      for(const def of DEMO_DEFS){
+        const seconds = 18;
+        const buf = await synthesizeTrack(def, seconds);
+        const blob = bufferToWavBlob(buf);
+        const url = URL.createObjectURL(blob);
+        tracks.push({ name: def.name, url, duration: seconds });
+      }
+      demosReady = true;
+      renderList();
+      updateTransportState();
+    } catch(err){
+      npEyebrow.textContent = 'Could not generate sample tracks';
+      npTitle.innerHTML = '<span class="np-empty">Try uploading your own audio file above instead</span>';
+      console.error('Track generation failed:', err);
+    }
+  }
+  let currentIndex = -1;
+  let isPlaying = false;
+
+  audio.volume = 0.8;
+
+  function fmtTime(sec){
+    if(!isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60).toString().padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  function niceName(filename){
+    return filename.replace(/\.[^/.]+$/, '').replace(/[_-]+/g,' ').trim();
+  }
+
+  function renderList(){
+    if(tracks.length === 0){
+      trackListItems.innerHTML = '';
+      trackListItems.appendChild(emptyState);
+      return;
+    }
+    trackListItems.innerHTML = '';
+    tracks.forEach((t, i) => {
+      const row = document.createElement('div');
+      row.className = 'track' + (i === currentIndex ? ' active' : '');
+      row.tabIndex = 0;
+      row.innerHTML = `
+        <div class="track-index">${i === currentIndex && isPlaying ? '♪' : i+1}</div>
+        <div class="track-info">
+          <div class="track-name">${t.name}</div>
+        </div>
+        <div class="track-dur">${t.duration ? fmtTime(t.duration) : '--:--'}</div>
+        <button class="track-remove" aria-label="Remove ${t.name}">✕</button>
+      `;
+      row.addEventListener('click', (e) => {
+        if(e.target.closest('.track-remove')) return;
+        loadTrack(i);
+        playCurrent();
+      });
+      row.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter'){ loadTrack(i); playCurrent(); }
+      });
+      row.querySelector('.track-remove').addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeTrack(i);
+      });
+      trackListItems.appendChild(row);
+    });
+  }
+
+  function addFiles(fileList){
+    const files = Array.from(fileList).filter(f => f.type.startsWith('audio/'));
+    files.forEach(file => {
+      const url = URL.createObjectURL(file);
+      const track = { name: niceName(file.name), url, duration: null };
+      tracks.push(track);
+      const idx = tracks.length - 1;
+      const probe = new Audio(url);
+      probe.addEventListener('loadedmetadata', () => {
+        track.duration = probe.duration;
+        renderList();
+      });
+    });
+    renderList();
+    if(currentIndex === -1 && tracks.length > 0){
+      loadTrack(0);
+    }
+    updateTransportState();
+  }
+
+  function loadTrack(i){
+    currentIndex = i;
+    audio.src = tracks[i].url;
+    npEyebrow.textContent = `Track ${i+1} of ${tracks.length}`;
+    npTitle.innerHTML = tracks[i].name;
+    renderList();
+    updateTransportState();
+  }
+
+  function playCurrent(){
+    const p = audio.play();
+    if(p && p.catch){
+      p.catch(err => {
+        npEyebrow.textContent = 'Playback blocked — tap play again';
+        console.error('Play failed:', err);
+      });
+    }
+  }
+
+  function updateTransportState(){
+    const has = tracks.length > 0 && currentIndex !== -1;
+    playBtn.disabled = !has;
+    prevBtn.disabled = !has || currentIndex === 0;
+    nextBtn.disabled = !has || currentIndex === tracks.length - 1;
+  }
+
+  function removeTrack(i){
+    URL.revokeObjectURL(tracks[i].url);
+    const wasCurrent = i === currentIndex;
+    tracks.splice(i, 1);
+    if(tracks.length === 0){
+      currentIndex = -1;
+      audio.pause();
+      audio.src = '';
+      npEyebrow.textContent = 'Nothing playing';
+      npTitle.innerHTML = '<span class="np-empty">Upload a track to get started</span>';
+      setPlayingState(false);
+    } else if(wasCurrent){
+      loadTrack(Math.min(i, tracks.length - 1));
+      if(isPlaying) playCurrent();
+    } else if(i < currentIndex){
+      currentIndex -= 1;
+    }
+    renderList();
+    updateTransportState();
+  }
+
+  function setPlayingState(playing){
+    isPlaying = playing;
+    waveform.classList.toggle('playing', playing);
+    playIcon.innerHTML = playing
+      ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+      : '<path d="M8 5v14l11-7z"/>';
+    playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    renderList();
+  }
+
+  // Upload interactions
+  uploadZone.addEventListener('click', (e) => {
+    if(e.target !== fileInput) { /* label already triggers input */ }
+  });
+  fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+  uploadZone.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileInput.click(); }
+  });
+  ['dragenter','dragover'].forEach(evt =>
+    uploadZone.addEventListener(evt, e => { e.preventDefault(); uploadZone.classList.add('drag'); })
+  );
+  ['dragleave','drop'].forEach(evt =>
+    uploadZone.addEventListener(evt, e => { e.preventDefault(); uploadZone.classList.remove('drag'); })
+  );
+  uploadZone.addEventListener('drop', e => {
+    if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+
+  // Transport controls
+  playBtn.addEventListener('click', () => {
+    if(audio.paused){
+      const p = audio.play();
+      if(p && p.catch){
+        p.catch(err => {
+          npEyebrow.textContent = 'Playback blocked — tap play again';
+          console.error('Play failed:', err);
+        });
+      }
+    } else {
+      audio.pause();
+    }
+  });
+  prevBtn.addEventListener('click', () => {
+    if(currentIndex > 0){ loadTrack(currentIndex - 1); if(isPlaying) playCurrent(); }
+  });
+  nextBtn.addEventListener('click', () => {
+    if(currentIndex < tracks.length - 1){ loadTrack(currentIndex + 1); if(isPlaying) playCurrent(); }
+  });
+
+  audio.addEventListener('play', () => setPlayingState(true));
+  audio.addEventListener('pause', () => setPlayingState(false));
+  audio.addEventListener('ended', () => {
+    if(currentIndex < tracks.length - 1){
+      loadTrack(currentIndex + 1);
+      playCurrent();
+    } else {
+      setPlayingState(false);
+    }
+  });
+
+  audio.addEventListener('timeupdate', () => {
+    if(!isFinite(audio.duration)) return;
+    seekBar.value = (audio.currentTime / audio.duration) * 100;
+    curTime.textContent = fmtTime(audio.currentTime);
+    durTime.textContent = fmtTime(audio.duration);
+  });
+  audio.addEventListener('loadedmetadata', () => {
+    durTime.textContent = fmtTime(audio.duration);
+  });
+
+  seekBar.addEventListener('input', () => {
+    if(!isFinite(audio.duration)) return;
+    audio.currentTime = (seekBar.value / 100) * audio.duration;
+  });
+
+  volumeBar.addEventListener('input', () => {
+    audio.volume = volumeBar.value / 100;
+  });
+
+  updateTransportState();
+  npEyebrow.textContent = 'Loading tracks…';
+  loadDemoTracks();
+})();
+</script>
+
+</body>
+</html>
